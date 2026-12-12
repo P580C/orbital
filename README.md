@@ -4,22 +4,38 @@ A sequencer for monome norns. Three tracks orbit a centre, and a playhead goes r
 Each track holds a note, and each note holds a pattern of 1-16 steps that plays as the playhead
 passes it.
 
-This is a rewrite in progress. The main screen, track selection and note selection work. The
-note pattern screen is still being designed, so for now each note plays a built-in pattern.
+This is a rewrite in progress. The main screen and the note pattern screen work; the step
+control screen is still being designed.
 
-## Controls
+## Main screen
 
-- **K2** plays and stops. Stopping holds the playhead where it is.
-- **E2** sets the BPM (default 75).
-- **E3** scrolls the tracks; the highlighted track gets a thick ring. Turn it left past the first track to
-  clear the highlight.
+- **K2** plays and stops. Stopping holds the playhead and every pattern where they are.
+- **E2** sets the master BPM (default 75).
+- **E3** scrolls the tracks; the highlighted track gets a thick ring. Turn it left past the first
+  track to clear the highlight.
 - **K3** selects the highlighted track. E3 then scrolls that track's notes; the highlighted note is
   filled. Turn left past the first note to go back to the tracks.
-- **K3** on a note will open its pattern screen, once that exists.
+- **K3** on a note opens its pattern screen.
 
-The playhead goes round once every 4 beats. A pattern step is a 16th note, so a 16-step pattern
-fills one revolution. Track 1 (outer) plays bass, track 2 the middle and track 3 (inner) the top,
-on a minor pentatonic scale, through the PolyPerc engine.
+## Note pattern screen
+
+- **E2** chooses a control: Exit, BPM, the whole pattern, then each step. The selected control
+  gets a dashed box, or for a step, a taller block.
+- **E3** adjusts it: the pattern's BPM, its number of steps (1-16), or a step's note (0 is a rest).
+- **K2** on Exit goes back to the main screen. On a step it will open that step's control screen,
+  once that exists.
+- **K3** on BPM resets the pattern to the master BPM. On the whole pattern it adds a step
+  (16 wraps to 1).
+- The small triangle under the row shows the step the pattern last played.
+
+## How it plays
+
+The playhead goes round once every 4 beats of the master BPM. When it passes a note, the note's
+pattern plays through once, one step per 16th note at the pattern's BPM. At the master BPM a
+16-step pattern fills one revolution exactly; give a pattern its own BPM for polyrhythms (if the
+playhead comes round before a slow pattern has finished, it starts over). Track 1 (outer) plays
+bass, track 2 the middle and track 3 (inner) the top, on a minor pentatonic scale, through the
+PolyPerc engine.
 
 ## Try it in a browser
 
