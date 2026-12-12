@@ -23,6 +23,9 @@ on a minor pentatonic scale, through the PolyPerc engine.
 
 ## Try it in a browser
 
+Play it at https://p580c.github.io/orbital/ (rebuilt from master on every push).
+
+
 norns-web is included in `tools/norns-web` as a git subtree. It runs the script's own Lua in the
 browser, with `lib/Engine_PolyPerc.js` standing in for the PolyPerc engine (norns ignores it).
 
