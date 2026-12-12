@@ -1,64 +1,50 @@
 # orbital
 
-hello
-  
-welcome to orbital, version 1 (alpha) by 1505 
+A sequencer for monome norns. Three tracks orbit a centre, and a playhead goes round them.
+Each track holds a note, and each note holds a pattern of 1-16 steps that plays as the playhead
+passes it.
 
-orbital is an experiment in simple sequences and interface design
-it was created to learn lua scripting for norns
-it is very much a work in progress
+This is a rewrite in progress. The main screen, track selection and note selection work. The
+note pattern screen is still being designed, so for now each note plays a built-in pattern.
 
-the code is messy, the capability small
-orbital has a roadmap, the things still to do are...
+## Controls
 
-- move trig calculations into external class
-- add ability to change sequence length
-- add up to 4 sequences
-- test out different engines / using samples
-- possibly change the name
-- get saving and loading of sequence data into an external file
+- **K2** plays and stops. Stopping holds the playhead where it is.
+- **E2** sets the BPM (default 75).
+- **E3** scrolls the tracks; the highlighted track is dashed. Turn it left past the first track to
+  clear the highlight.
+- **K3** selects the highlighted track. E3 then scrolls that track's notes; the highlighted note is
+  filled. Turn left past the first note to go back to the tracks.
+- **K3** on a note will open its pattern screen, once that exists.
 
-only then will orbital be considered release 1
+The playhead goes round once every 4 beats. A pattern step is a 16th note, so a 16-step pattern
+fills one revolution. Track 1 (outer) plays bass, track 2 the middle and track 3 (inner) the top,
+on a minor pentatonic scale, through the PolyPerc engine.
 
-please comment, suggest, tell me where the code is a mess
+## Try it in a browser
 
-enjoy
+norns-web is included in `tools/norns-web` as a git subtree. It runs the script's own Lua in the
+browser, with `lib/Engine_PolyPerc.js` standing in for the PolyPerc engine (norns ignores it).
 
-## how do you use this?
+```
+node tools/norns-web/serve.mjs .
+```
 
-copy the "1505" folder to code using SFTP (excellent guide here: https://monome.org/docs/norns/sftp/) or if you prefer use maiden to copy and paste the code over to a new folder/file of your choosing
+Open http://localhost:8800/ and press Start sound. Keys: S is K2, D is K3; U/J turn E2 and I/K
+turn E3 (or scroll and drag the encoders). The page reloads when you save a file.
 
-orbital has no dependencies, it should load and run without you doing anything else
+Checks, with Lua 5.4:
 
-## what are the controls?
+```
+lua test/sequencer_test.lua
+cd tools/norns-web && lua test/headless.lua /path/to/orbital
+```
 
-encoder 2 changes the pitch/frequency of the notes being played
-encoder 3 changes the beats per minute - you may notice a slight delay/pause when changing, this is on the fix list although... it adds a nice something to the sound so it may be allowed to roam
+## Install on norns
 
-button 2 randomises the sequence
-button 3 starts/stops playback
+Copy this folder into `dust/code/orbital` (over SFTP or with maiden) and load orbital from the
+menu. It has no dependencies.
 
-## what is the point?
+## License
 
-does there have to be one?
-
-## will you do anything else to this?
-
-yes
-
-specifically I want to allow up to four sequences, each of different lengths and possibly running at different speeds
-i want to get sequence data to load/save from external files
-i want to add a visual sequence builder, possibly on a grid or maybe directly on the circles
-i want to test out more SuperCollider engines and make my own percussion engine
-
-orbital is a way for me to learn on simpler things while I design more complex scripts for norns and grid. it also taught me trigonometry
-
-### what about a license?
-
-use it, have fun with it, do whatever floats your boat
-
-### what is a norns?
-
-monome.org - you cna read about it there
-not that is really says anything useful
-buy one, play, you'll figure out what norns is after you build what you want with it
+GPL-3.0, see LICENSE.
