@@ -1,201 +1,143 @@
 -- orbital
--- alpha version 1
--- p1505
+-- three tracks orbit a centre.
+-- each track's note holds a
+-- pattern that plays as the
+-- playhead passes it.
 --
--- btn 2 randomises sequence
--- enc 2 changes pitch
---
--- btn 3 starts/stops sequence
--- enc 3 changes BPM
+-- K2: play / stop
+-- E2: BPM
+-- E3: scroll tracks, then notes
+--     (turn left past the first
+--     to go back)
+-- K3: select
 
---[[
-  hello
-  
-  welcome to orbital, version 1 (alpha)
-  
-  orbital is an experiment in simple sequences and interface design
-  it was created to learn Lua scripting for norns
-  
-  it is very much a work in progress
-  the code is messy, the capability small
-
-  designed for polyperc, but Haven sounds immense
-  my own engines are being worked on
-  
-  orbital has a roadmap, the things still to do are...
-  
-  - move trig calculations into external class
-  - add ability to change sequence length
-  - add up to 4 sequences
-  - test out different engines / using samples
-  - possibly change the name
-  - get loading and saving of sequence data into an external data file
-  - possibly rotate a marker instead of the circles to make it easier to read - less cool though
-  
-  only then will orbital be considered release 1
-  
-  please comment, suggest, tell me where the code is a mess
-  
-  enjoy
-]]--
-
-
---  load the sound engine
 engine.name = "PolyPerc"
 
--- create required variables
-local freqs = {}
-local startStop = true
-local screen_refresh_metro
-local audioMetro
-local bbppmm  -- the beats per minute of the track
-local initSequence = {number = 1, pos = 0, length = 16, data = {1,2,1,2,1,1,2,1,2,1,2,1,2,1,2,1}}
-local framesPerSecond = 15
+local Sequencer = include("lib/orbital/sequencer")
+local UI = include("lib/orbital/ui")
 
--- keeping track of the trig
-local gapBetweenDots
-local currentRotation
-local newRotationValue
-local beatsPerSecond
-local framesPerFullRotation
-local degreesPerFrame
+local seq
+local FPS = 30
 
+-- what the controls are pointing at:
+-- "home" with no track highlighted, a highlighted track, or a highlighted note on a selected track
+local mode = "home" -- "home", "track" or "note"
+local track_index = nil -- the highlighted (dashed) track
+local note_index = nil -- the highlighted (filled) note on that track
 
---  get things started
-function init()
-  -- set screen antialiasing level
-  screen.aa(1)
-  
-  -- create a random sequence to start with
-  for i=1,initSequence.length do
-    freqs[i] = (math.random(2, 512))
-    initSequence.data[i] = (math.random(0,6))
-  end
+-- smooth playhead: the time of the last tick, to draw between ticks
+local last_tick_time = 0
+local held_pos = 0 -- where the playhead stopped
 
-  -- set the bpm to a default value
-  bbppmm = 62
-
-  -- set the new english properties
-  gapBetweenDots = (360 / initSequence.length)
-  beatsPerSecond = bbppmm/60
-  currentRotation = 0
-  framesPerSecond = 15
-  framesPerFullRotation = (initSequence.length/beatsPerSecond)*framesPerSecond
-  degreesPerFrame = 360 / framesPerFullRotation
-  newRotationValue = currentRotation + degreesPerFrame
-
-  -- we use a metro to trigger n times per second (frameRate)
-  screen_refresh_metro = metro.init()
-  screen_refresh_metro.event = function()
-    -- update the english variables
-	gapBetweenDots = (360 / initSequence.length)
-	
-	framesPerFullRotation = (initSequence.length/beatsPerSecond)*framesPerSecond
-  degreesPerFrame = 360 / framesPerFullRotation
-  newRotationValue = currentRotation + degreesPerFrame
-
-	if newRotationValue > 360 then
-	  currentRotation = 0
-	 else
-	  currentRotation = newRotationValue
-  end
-
-	redraw()
-  end
-  screen_refresh_metro:start(1/framesPerSecond)
-  
-  audioMetro = metro.init()
-  audioMetro.event = function()
-    step()
-  end
-  audioMetro:start(60/bbppmm)
+local function midi_to_hz(n)
+  return 440 * 2 ^ ((n - 69) / 12)
 end
 
--- every time our clock triggers
-function step()
-  initSequence.pos = initSequence.pos + 1
-  if initSequence.pos > initSequence.length then
-    initSequence.pos = 1
-  end
-
-  if initSequence.data[initSequence.pos] > 0 then
-    engine.hz(freqs[initSequence.data[initSequence.pos]])
-  end
+local function play_note(t, midi)
+  local track = seq.tracks[t]
+  engine.amp(track.amp)
+  engine.release(track.release)
+  engine.cutoff(track.cutoff)
+  engine.hz(midi_to_hz(midi))
 end
 
--- input handling
-function key (n,z)
-  if n == 2 then
-    if z == 1 then
-      randomSequence()
+local function run_playhead()
+  local next_time = util.time()
+  while true do
+    if seq.playing then
+      seq:advance()
+      last_tick_time = util.time()
+      next_time = next_time + seq:tick_seconds()
+      clock.sleep(math.max(0, next_time - util.time()))
+    else
+      clock.sleep(1 / 100)
+      next_time = util.time()
     end
+  end
+end
+
+function init()
+  screen.aa(0)
+  screen.line_width(1)
+
+  seq = Sequencer.new(75)
+  seq.on_note = play_note
+
+  params:add_separator("orbital", "orbital")
+  params:add_number("bpm", "BPM", 20, 300, 75)
+  params:set_action("bpm", function(v) seq.bpm = v end)
+  params:bang()
+
+  clock.run(run_playhead)
+  clock.run(function()
+    while true do
+      clock.sleep(1 / FPS)
+      redraw()
+    end
+  end)
+end
+
+-- where the playhead is drawn: between its last tick and the next one while it plays
+local function playhead_pos()
+  if not seq.playing then return held_pos end
+  local frac = util.clamp((util.time() - last_tick_time) / seq:tick_seconds(), 0, 1)
+  return seq.pos - 1 + frac
+end
+
+function key(n, z)
+  if z ~= 1 then return end
+  if n == 2 then
+    if seq.playing then held_pos = playhead_pos() end
+    seq.playing = not seq.playing
   elseif n == 3 then
-    if z == 1 then
-      if startStop == true then
-        startStop = false
-        --clk:stop()
-        audioMetro:stop()
-        screen_refresh_metro:stop()
+    if mode == "home" and track_index then
+      mode = "note"
+      note_index = 1
+    elseif mode == "note" then
+      -- the pattern screen opens here once it's designed
+      print("orbital: pattern screen for track " .. track_index .. " note " .. note_index .. " is not built yet")
+    end
+  end
+  redraw()
+end
+
+function enc(n, d)
+  if n == 2 then
+    params:delta("bpm", d)
+  elseif n == 3 then
+    if mode == "home" then
+      local i = (track_index or 0) + d
+      if i < 1 then
+        track_index = nil
       else
-        startStop = true
-        --clk:start()
-        audioMetro:start(60/bbppmm)
-        screen_refresh_metro:start(1/framesPerSecond)
+        track_index = math.min(i, #seq.tracks)
+      end
+    elseif mode == "note" then
+      local count = #seq.tracks[track_index].notes
+      local i = note_index + d
+      if i < 1 then
+        mode = "home" -- back to choosing a track
+        note_index = nil
+      else
+        note_index = math.min(i, count)
       end
     end
   end
+  redraw()
 end
 
-function enc(n,d)
-  if n == 3 then
-    bbppmm = util.clamp(bbppmm + d, 1, 250)
-    
-    if bbppmm <= 0 then
-      print("Damn!")
-    end
-	  
-	  beatsPerSecond = bbppmm/60
-	  audioMetro:stop()
-	  audioMetro:start(60/bbppmm)
-
-  elseif n == 2 then
-    for i=1, 16 do
-      freqs[i] = freqs[i] + (d * 20)
-    end
-  end
-end
-
--- drawing the graphical interface
 function redraw()
   screen.clear()
-	
-	screen.level(4)
-	screen.rect(0,0,128,64)
-	screen.fill()
-	screen.level(3)
-	screen.circle(64,32,18)
-	screen.stroke()
-	
-	screen.level(1)
-
-	for i=1,initSequence.length do
-    if initSequence.data[i] > 0 then
-      screen.circle(
-        math.cos(math.rad(newRotationValue)+(gapBetweenDots*i))*18 + 64,
-        math.sin(math.rad(newRotationValue)+(gapBetweenDots*i))*18 + 32,
-        initSequence.data[i]/1.2
-      )
-    screen.fill()
+  UI.bpm(seq.bpm)
+  for t = 1, #seq.tracks do
+    UI.track(t, t == track_index)
+  end
+  for t, track in ipairs(seq.tracks) do
+    for i, note in ipairs(track.notes) do
+      local selected = mode == "note" and t == track_index and i == note_index
+      UI.note(t, Sequencer.angle(note.pos), selected)
     end
   end
-	screen.update()
-end
-
--- function to create a new random sequence, called when button three is pushed
-function randomSequence()
-  for i=1,initSequence.length do
-    initSequence.data[i] = (math.random(0, 6))
-    freqs[i] = (math.random(32, 512))
-  end
-  redraw()
+  UI.playhead(Sequencer.angle(playhead_pos()))
+  screen.update()
 end
