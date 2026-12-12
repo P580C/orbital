@@ -21,9 +21,29 @@ function UI.bpm(bpm)
   screen.text(string.format("%d", bpm))
 end
 
+-- track 1's selected state: 40 heavy ticks, each 2 px wide and 4 px long, from just
+-- inside the circle to 2 px outside it. Drawn pixel by pixel so the device matches the design.
+local TICKS = 40
+local function ticked_ring()
+  for i = 0, TICKS - 1 do
+    local a = i * TAU / TICKS
+    local c, s = math.cos(a), math.sin(a)
+    for _, d in ipairs({ 23.5, 24.5, 25.5, 26.5 }) do
+      for _, t in ipairs({ -0.5, 0.5 }) do
+        screen.rect(math.floor(UI.CX + c * d - s * t), math.floor(UI.CY + s * d + c * t), 1, 1)
+      end
+    end
+  end
+  screen.fill()
+end
+
 function UI.track(n, dashed)
   local r = UI.TRACK_RADIUS[n]
   screen.level(15)
+  if dashed and n == 1 then
+    ticked_ring()
+    return
+  end
   if not dashed then
     screen.circle(UI.CX, UI.CY, r)
     screen.stroke()
