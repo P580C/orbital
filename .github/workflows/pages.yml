@@ -1,0 +1,59 @@
+# Checks orbital on every push and PR, and publishes the browser version (norns-web)
+# to GitHub Pages from master.
+name: pages
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lua checks (5.4, the browser's, and 5.3, norns')
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.4 lua5.3
+          lua5.4 test/sequencer_test.lua
+          lua5.3 test/sequencer_test.lua
+          # headless.lua names the script after its folder, so give it one called orbital
+          ln -s "$GITHUB_WORKSPACE" /tmp/orbital
+          cd tools/norns-web
+          lua5.4 test/headless.lua /tmp/orbital
+          lua5.3 test/headless.lua /tmp/orbital
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Static build
+        run: node tools/norns-web/build.mjs . _site
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
