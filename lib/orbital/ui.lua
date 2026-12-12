@@ -8,14 +8,121 @@ UI.NOTE_RADIUS = { 4, 3, 2 } -- their notes: 8, 6 and 4 px dots
 UI.PLAYHEAD_TIP, UI.PLAYHEAD_BASE = 31, 34 -- the 3x4 triangle, just outside track 1
 
 local function point(radius, angle)
-  return UI.CX + math.cos(angle) * radius, UI.CY + math.sin(angle) * radius
+  -- ---------- the note pattern screen ----------
+
+local function pixels(x0, y0, rows)
+  for dy, row in ipairs(rows) do
+    for dx = 1, #row do
+      if row:sub(dx, dx) == "#" then screen.rect(x0 + dx - 1, y0 + dy - 1, 1, 1) end
+    end
+  end
+  screen.fill()
 end
 
-function UI.bpm(bpm)
+-- the Exit control: a return arrow (11x7) at x8,y8, in a dashed box when selected
+UI.EXIT_X, UI.EXIT_Y = 8, 8
+local ARROW = {
+  "..#........",
+  ".##........",
+  "##########.",
+  ".##......##",
+  "..#.......#",
+  ".........##",
+  "..########.",
+}
+local EXIT_BOX = { -- around the arrow, from 3 px up and left of it
+  "###...######...###",
+  "#................#",
+  "..................",
+  "..................",
+  "..................",
+  "#................#",
+  "#................#",
+  "#................#",
+  "#................#",
+  "..................",
+  "..................",
+  "..................",
+  "#................#",
+  "###...######...###",
+}
+
+function UI.exit(selected)
   screen.level(15)
-  screen.move(8, 12)
+  pixels(UI.EXIT_X, UI.EXIT_Y, ARROW)
+  if selected then pixels(UI.EXIT_X - 3, UI.EXIT_Y - 3, EXIT_BOX) end
+end
+
+-- a dashed box like Exit's, for controls the design gives no selected look (BPM, the pattern)
+function UI.dashed_box(x0, y0, x1, y1)
+  screen.level(15)
+  local function on(i, len) -- 3 on at each end, 3 off / 6 on between
+    if i < 3 or i >= len - 3 then return true end
+    return ((i - 3) % 9) >= 3
+  end
+  local w, h = x1 - x0 + 1, y1 - y0 + 1
+  for i = 0, w - 1 do
+    if on(i, w) then screen.rect(x0 + i, y0, 1, 1); screen.rect(x0 + i, y1, 1, 1) end
+  end
+  for i = 1, h - 2 do
+    if on(i, h) then screen.rect(x0, y0 + i, 1, 1); screen.rect(x1, y0 + i, 1, 1) end
+  end
+  screen.fill()
+end
+
+-- the Pattern row: one 5x2 bar per step, 7 px apart, from x8 along y50-51.
+-- A step with a note has a 4 px block above its bar; the selected step is a 6 px
+-- block, or with a note, a 2 px mark above the note block.
+UI.PATTERN_X, UI.PATTERN_Y = 8, 50
+UI.STEP_PITCH, UI.STEP_W = 7, 5
+
+function UI.step_x(i)
+  return UI.PATTERN_X + (i - 1) * UI.STEP_PITCH
+end
+
+function UI.pattern(steps, length, selected_step)
+  screen.level(15)
+  local y = UI.PATTERN_Y
+  for i = 1, length do
+    local x = UI.step_x(i)
+    local has_note = (steps[i] or 0) > 0
+    if i == selected_step and not has_note then
+      screen.rect(x, y - 4, UI.STEP_W, 6)
+    else
+      screen.rect(x, y, UI.STEP_W, 2)
+      if has_note then screen.rect(x, y - 5, UI.STEP_W, 4) end
+      if has_note and i == selected_step then screen.rect(x, y - 8, UI.STEP_W, 2) end
+    end
+  end
+  screen.fill()
+end
+
+-- the Pattern Head: a 3x4 triangle pointing up, under step i
+function UI.pattern_head(i)
+  local cx = UI.step_x(i) + 2
+  local y = UI.PATTERN_Y + 6
+  screen.level(15)
+  screen.rect(cx, y, 1, 1)
+  screen.rect(cx - 1, y + 1, 3, 3)
+  screen.fill()
+end
+
+-- the area each pattern screen control covers, for its dashed box
+function UI.bpm_box(x) return x - 3, 5, x + 18, 26 end
+function UI.pattern_box(length)
+  return UI.PATTERN_X - 3, UI.PATTERN_Y - 11, UI.step_x(length) + UI.STEP_W + 2, UI.PATTERN_Y + 4
+end
+
+return UI.CX + math.cos(angle) * radius, UI.CY + math.sin(angle) * radius
+end
+
+-- "BPM" over its value, with the text's top-left at x, y + 1 (as the design places it)
+function UI.bpm(bpm, x)
+  x = x or 8
+  screen.level(15)
+  screen.move(x, 13)
   screen.text("BPM")
-  screen.move(8, 19)
+  screen.move(x, 23)
   screen.text(string.format("%d", bpm))
 end
 
@@ -72,6 +179,111 @@ function UI.playhead(angle)
     screen.line(tx, ty)
     screen.stroke()
   end
+end
+
+-- ---------- the note pattern screen ----------
+
+local function pixels(x0, y0, rows)
+  for dy, row in ipairs(rows) do
+    for dx = 1, #row do
+      if row:sub(dx, dx) == "#" then screen.rect(x0 + dx - 1, y0 + dy - 1, 1, 1) end
+    end
+  end
+  screen.fill()
+end
+
+-- the Exit control: a return arrow (11x7) at x8,y8, in a dashed box when selected
+UI.EXIT_X, UI.EXIT_Y = 8, 8
+local ARROW = {
+  "..#........",
+  ".##........",
+  "##########.",
+  ".##......##",
+  "..#.......#",
+  ".........##",
+  "..########.",
+}
+local EXIT_BOX = { -- around the arrow, from 3 px up and left of it
+  "###...######...###",
+  "#................#",
+  "..................",
+  "..................",
+  "..................",
+  "#................#",
+  "#................#",
+  "#................#",
+  "#................#",
+  "..................",
+  "..................",
+  "..................",
+  "#................#",
+  "###...######...###",
+}
+
+function UI.exit(selected)
+  screen.level(15)
+  pixels(UI.EXIT_X, UI.EXIT_Y, ARROW)
+  if selected then pixels(UI.EXIT_X - 3, UI.EXIT_Y - 3, EXIT_BOX) end
+end
+
+-- a dashed box like Exit's, for controls the design gives no selected look (BPM, the pattern)
+function UI.dashed_box(x0, y0, x1, y1)
+  screen.level(15)
+  local function on(i, len) -- 3 on at each end, 3 off / 6 on between
+    if i < 3 or i >= len - 3 then return true end
+    return ((i - 3) % 9) >= 3
+  end
+  local w, h = x1 - x0 + 1, y1 - y0 + 1
+  for i = 0, w - 1 do
+    if on(i, w) then screen.rect(x0 + i, y0, 1, 1); screen.rect(x0 + i, y1, 1, 1) end
+  end
+  for i = 1, h - 2 do
+    if on(i, h) then screen.rect(x0, y0 + i, 1, 1); screen.rect(x1, y0 + i, 1, 1) end
+  end
+  screen.fill()
+end
+
+-- the Pattern row: one 5x2 bar per step, 7 px apart, from x8 along y50-51.
+-- A step with a note has a 4 px block above its bar; the selected step is a 6 px
+-- block, or with a note, a 2 px mark above the note block.
+UI.PATTERN_X, UI.PATTERN_Y = 8, 50
+UI.STEP_PITCH, UI.STEP_W = 7, 5
+
+function UI.step_x(i)
+  return UI.PATTERN_X + (i - 1) * UI.STEP_PITCH
+end
+
+function UI.pattern(steps, length, selected_step)
+  screen.level(15)
+  local y = UI.PATTERN_Y
+  for i = 1, length do
+    local x = UI.step_x(i)
+    local has_note = (steps[i] or 0) > 0
+    if i == selected_step and not has_note then
+      screen.rect(x, y - 4, UI.STEP_W, 6)
+    else
+      screen.rect(x, y, UI.STEP_W, 2)
+      if has_note then screen.rect(x, y - 5, UI.STEP_W, 4) end
+      if has_note and i == selected_step then screen.rect(x, y - 8, UI.STEP_W, 2) end
+    end
+  end
+  screen.fill()
+end
+
+-- the Pattern Head: a 3x4 triangle pointing up, under step i
+function UI.pattern_head(i)
+  local cx = UI.step_x(i) + 2
+  local y = UI.PATTERN_Y + 6
+  screen.level(15)
+  screen.rect(cx, y, 1, 1)
+  screen.rect(cx - 1, y + 1, 3, 3)
+  screen.fill()
+end
+
+-- the area each pattern screen control covers, for its dashed box
+function UI.bpm_box(x) return x - 3, 5, x + 18, 26 end
+function UI.pattern_box(length)
+  return UI.PATTERN_X - 3, UI.PATTERN_Y - 11, UI.step_x(length) + UI.STEP_W + 2, UI.PATTERN_Y + 4
 end
 
 return UI
