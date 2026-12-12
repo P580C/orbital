@@ -22,7 +22,7 @@ local FPS = 30
 -- what the controls are pointing at:
 -- "home" with no track highlighted, a highlighted track, or a highlighted note on a selected track
 local mode = "home" -- "home", "track" or "note"
-local track_index = nil -- the highlighted (dashed) track
+local track_index = nil -- the highlighted (thick ring) track
 local note_index = nil -- the highlighted (filled) note on that track
 
 -- smooth playhead: the time of the last tick, to draw between ticks
