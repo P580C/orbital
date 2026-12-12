@@ -11,7 +11,7 @@ note pattern screen is still being designed, so for now each note plays a built-
 
 - **K2** plays and stops. Stopping holds the playhead where it is.
 - **E2** sets the BPM (default 75).
-- **E3** scrolls the tracks; the highlighted track is dashed. Turn it left past the first track to
+- **E3** scrolls the tracks; the highlighted track gets a thick ring. Turn it left past the first track to
   clear the highlight.
 - **K3** selects the highlighted track. E3 then scrolls that track's notes; the highlighted note is
   filled. Turn left past the first note to go back to the tracks.
