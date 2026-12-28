@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { manifest } from "./manifest.mjs";
+import { manifest, skin } from "./manifest.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -23,7 +23,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, "script/lib"), { recursive: true });
 fs.mkdirSync(path.join(out, "lib"));
 for (const f of ["norns-web.js", "lib/norns.lua"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
-let page = fs.readFileSync(path.join(here, "index.html"), "utf8");
+let page = skin(fs.readFileSync(path.join(here, "index.html"), "utf8"), scriptDir);
 if (cdn) {
   page = page.replace('window.NORNS_WEB_WASMOON = "vendor/wasmoon/"', `window.NORNS_WEB_WASMOON = "${WASMOON_CDN}"`)
     .replace('<script src="vendor/wasmoon/index.js"></script>', `<script src="${WASMOON_CDN}index.js"></script>`);

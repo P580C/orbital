@@ -49,8 +49,17 @@ browser, with `lib/Engine_PolyPerc.js` standing in for the PolyPerc engine (norn
 node tools/norns-web/serve.mjs .
 ```
 
-Open http://localhost:8800/ and press Start sound. Keys: S is K2, D is K3; U/J turn E2 and I/K
-turn E3 (or scroll and drag the encoders). The page reloads when you save a file.
+Open http://localhost:8800/. The page is only the screen and its controls: the small circles are
+keys and the large ones with a white dot are encoders. K1 and E1 are above the screen; K2, K3, E2
+and E3 are below it, left to right (in a short window they sit either side of the screen).
+
+Press the keys, and scroll over the encoders or drag them up and down. From the keyboard, A/S/D are
+K1/K2/K3, and Y/H, U/J and I/K turn E1, E2 and E3. Sound starts with your first press. The page
+reloads when you save a file.
+
+Its look is in `web/preview.css` and `web/preview.js`, named in `norns-web.json`. Loading those two
+is a local addition to norns-web (`skin` in `tools/norns-web/manifest.mjs`), so keep it when pulling
+a newer norns-web.
 
 Checks, with Lua 5.4:
 

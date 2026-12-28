@@ -18,7 +18,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { manifest } from "./manifest.mjs";
+import { manifest, skin } from "./manifest.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const scriptDir = path.resolve(process.argv[2] || ".");
@@ -46,7 +46,7 @@ const clients = new Set();
 const SKIP = /(^|[\\/])(\.git|node_modules|dist|pgm|\.scala-build|\.metals)([\\/]|$)/;
 let pending = null, changed = new Set();
 function onChange(base, name) {
-  if (!name || SKIP.test(name) || !/\.(lua|js|json|html)$/.test(name)) return;
+  if (!name || SKIP.test(name) || !/\.(lua|js|json|html|css)$/.test(name)) return;
   changed.add(path.relative(scriptDir, path.join(base, name)) || name);
   clearTimeout(pending); // editors write in bursts: wait for the last one
   pending = setTimeout(() => {
@@ -103,8 +103,13 @@ http.createServer((req, res) => {
     req.on("close", () => clients.delete(res));
     return;
   }
+  if (url === "/" || url === "/index.html") {
+    res.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" });
+    res.end(skin(fs.readFileSync(path.join(here, "index.html"), "utf8"), scriptDir));
+    return;
+  }
   const file = url.startsWith("/script/") ? under(scriptDir, url.slice("/script".length))
-    : under(here, url === "/" ? "/index.html" : url);
+    : under(here, url);
   if (!file) { res.writeHead(403); res.end(); return; }
   send(res, file);
 }).listen(port, "127.0.0.1", () => {
