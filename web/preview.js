@@ -1,7 +1,7 @@
 // orbital's browser preview: what preview.css can't do by itself. Runs after norns-web.js.
 (() => {
   const root = document.documentElement;
-  document.querySelector('meta[name="theme-color"]').content = "#ffffff";
+  document.querySelector('meta[name="theme-color"]').content = "#233658";
 
   // a white screen, whatever norns-web's Look menu remembered
   const tint = document.querySelector("#v-screen");
