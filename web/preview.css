@@ -1,0 +1,113 @@
+/* orbital's browser preview: the screen and its controls, nothing else.
+   Keys are black circles; encoders are larger ones with a white dot that goes round as they turn.
+   This replaces norns-web's own stylesheet. preview.js sets --s, the screen's width. */
+:root {
+  color-scheme: light;
+  --s: 512px;
+  --enc: max(64px, calc(var(--s) * 0.13));
+  --key: max(44px, calc(var(--s) * 0.08));
+  --gap: max(24px, calc(var(--s) * 0.06));
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  background: #fff;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* norns-web's page around the device; its script still needs the elements to be there */
+header, main, footer, .hood, .controls, .hint, .full-bar, .full-hint,
+#sky, #full-sky, .brand, .screw, .ctl small { display: none !important; }
+
+.night {
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+}
+
+.norns {
+  display: grid;
+  width: var(--s);
+  gap: var(--gap) 0;
+  grid-template-columns: var(--key) var(--key) var(--enc) var(--enc);
+  grid-template-areas: "k1 . . e1" "screen screen screen screen" "k2 k3 e2 e3";
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* short windows, such as a phone on its side: the controls go beside the screen */
+:root[data-layout="side"] .norns {
+  width: auto;
+  gap: 20px;
+  grid-template-columns: auto var(--s) auto auto;
+  grid-template-areas: "k1 screen k2 k3" "e1 screen e2 e3";
+  justify-items: center;
+}
+
+.c-k1 { grid-area: k1; }
+.c-k2 { grid-area: k2; }
+.c-k3 { grid-area: k3; }
+.c-e1 { grid-area: e1; }
+.c-e2 { grid-area: e2; }
+.c-e3 { grid-area: e3; }
+.ctl { display: grid; }
+
+.screen {
+  grid-area: screen;
+  width: var(--s);
+  background: #000;
+}
+
+.screen canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  filter: grayscale(1) brightness(1.04); /* norns-web's white is slightly cream */
+}
+
+.key, .enc {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #000;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.key { width: var(--key); height: var(--key); transition: transform 60ms ease-out; }
+.key.down { transform: scale(0.88); }
+
+.enc { width: var(--enc); height: var(--enc); }
+
+/* norns-web turns .knurl 12 degrees a step, and the dot goes with it */
+.enc .knurl { position: absolute; inset: 0; transition: transform 70ms ease-out; }
+.enc .knurl::after {
+  content: "";
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  width: 14%;
+  height: 14%;
+  margin-left: -7%;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.key:focus-visible, .enc:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .key, .enc .knurl { transition: none; }
+}

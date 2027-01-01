@@ -28,3 +28,18 @@ export function manifest(scriptDir, root, skip = []) {
   const about = fs.existsSync(aboutFile) ? JSON.parse(fs.readFileSync(aboutFile, "utf8")) : null;
   return { name, main, root, files, about };
 }
+
+// orbital's addition to norns-web: the script's own look for the page. norns-web.json's "css" replaces
+// the page's stylesheet (and its web fonts), and "js" runs after norns-web.js; both are inlined, so
+// norns-web's own look never flashes.
+export function skin(page, scriptDir) {
+  const aboutFile = path.join(scriptDir, "norns-web.json");
+  const about = fs.existsSync(aboutFile) ? JSON.parse(fs.readFileSync(aboutFile, "utf8")) : {};
+  const read = (f) => fs.readFileSync(path.join(scriptDir, f), "utf8");
+  if (about.css) {
+    page = page.replace(/<link[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\s*/g, "")
+      .replace(/<style>[\s\S]*?<\/style>/, () => `<style>\n${read(about.css)}</style>`);
+  }
+  if (about.js) page = page.replace("</body>", () => `<script>\n${read(about.js)}</script>\n</body>`);
+  return page;
+}
