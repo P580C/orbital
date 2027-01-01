@@ -14,7 +14,7 @@
 html, body { height: 100%; margin: 0; }
 
 body {
-  background: #fff;
+  background: #233658;
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -106,7 +106,7 @@ header, main, footer, .hood, .controls, .hint, .full-bar, .full-hint,
   background: #fff;
 }
 
-.key:focus-visible, .enc:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+.key:focus-visible, .enc:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   .key, .enc .knurl { transition: none; }
